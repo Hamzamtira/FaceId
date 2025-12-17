@@ -1,0 +1,141 @@
+<div class="face-id-container">
+  
+  <!-- Welcome Screen Overlay -->
+  <div class="welcome-overlay" *ngIf="showWelcome" @fadeInOut>
+    <div class="welcome-card" @scaleIn>
+      <div class="welcome-icon">👋</div>
+      <h1 class="welcome-title">Welcome Back!</h1>
+      <p class="welcome-name">{{ welcomeName }}</p>
+      <div class="welcome-checkmark">
+        <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+          <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+          <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <h2>🎭 Face Recognition System</h2>
+    <button (click)="toggleRegistrationMode()" class="mode-toggle">
+      {{ isRegistrationMode ? '🔍 Switch to Identify' : '➕ Switch to Register' }}
+    </button>
+  </div>
+
+  <!-- Error/Success Messages -->
+  <div *ngIf="error" class="alert alert-error">
+    {{ error }}
+  </div>
+
+  <div *ngIf="successMessage" class="alert alert-success">
+    {{ successMessage }}
+  </div>
+
+  <!-- Camera Control -->
+  <div class="camera-section">
+    <button 
+      (click)="toggleCamera()" 
+      class="btn-camera"
+      [class.active]="isCameraActive">
+      {{ isCameraActive ? '⏹️ Stop Camera' : '▶️ Start Camera' }}
+    </button>
+
+    <!-- Webcam Display -->
+    <div class="webcam-wrapper" *ngIf="isCameraActive && !capturedImageUrl">
+      <webcam 
+        [height]="480"
+        [width]="640"
+        [trigger]="triggerObservable"
+        [allowCameraSwitch]="allowCameraSwitch"
+        [videoOptions]="videoOptions"
+        [imageQuality]="1"
+        (imageCapture)="handleImage($event)"
+        (initError)="handleInitError($event)">
+      </webcam>
+      
+      <div class="scanning-overlay" *ngIf="isScanning">
+        <div class="scan-line"></div>
+      </div>
+
+      <!-- Capture Button -->
+      <div class="capture-overlay">
+        <button 
+          (click)="captureImage()" 
+          class="btn-capture-round"
+          [disabled]="isProcessing">
+          📸
+        </button>
+      </div>
+    </div>
+
+    <!-- Captured Image Preview -->
+    <div class="preview-wrapper" *ngIf="capturedImageUrl">
+      <img [src]="capturedImageUrl" alt="Captured" class="preview-image">
+      <button (click)="retakePhoto()" class="btn-retake">🔄 Retake</button>
+    </div>
+  </div>
+
+  <!-- Registration Form -->
+  <div class="registration-section" *ngIf="isRegistrationMode && lastImage">
+    <h3>👤 Register New Face</h3>
+    <input 
+      type="text" 
+      [(ngModel)]="registrationName" 
+      placeholder="Enter name"
+      class="input-name"
+      [disabled]="isProcessing"
+      (keyup.enter)="registerFace()">
+    <button 
+      (click)="registerFace()" 
+      class="btn-register"
+      [disabled]="isProcessing || !registrationName.trim()">
+      {{ isProcessing ? '⏳ Registering...' : '✅ Register' }}
+    </button>
+  </div>
+
+  <!-- Identification Button -->
+  <div class="identification-section" *ngIf="!isRegistrationMode && lastImage && !identificationResult">
+    <button 
+      (click)="identifyFace()" 
+      class="btn-identify"
+      [disabled]="isProcessing">
+      {{ isProcessing ? '⏳ Processing...' : '🔍 Identify' }}
+    </button>
+  </div>
+
+  <!-- Results Display -->
+  <div class="results-section" *ngIf="identificationResult">
+    <h3>📊 Result</h3>
+    <div class="result-card">
+      <div class="result-item">
+        <strong>Face Detected:</strong> 
+        <span [class.success]="identificationResult.face_detected">
+          {{ identificationResult.face_detected ? '✅ Yes' : '❌ No' }}
+        </span>
+      </div>
+      <div class="result-item" *ngIf="identificationResult.identity">
+        <strong>Identity:</strong> 
+        <span class="identity-name">{{ identificationResult.identity }}</span>
+      </div>
+      <div class="result-item" *ngIf="identificationResult.score !== null">
+        <strong>Score:</strong> 
+        <span>{{ identificationResult.score | number:'1.4-4' }}</span>
+        <small>(threshold: 0.6)</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Debug Info -->
+  <div class="debug-section">
+    <details>
+      <summary>🐛 Debug</summary>
+      <pre>{{ {
+        camera: isCameraActive,
+        image: !!lastImage,
+        processing: isProcessing,
+        registration: isRegistrationMode
+      } | json }}</pre>
+    </details>
+  </div>
+</div>
